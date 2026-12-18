@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تعيين كلمة مرور الحساب</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0f1522;color:#eef1f7;font:16px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif;padding:20px 16px}
+.c{max-width:440px;margin:0 auto;background:#161d2e;border:1px solid #27324a;border-radius:18px;padding:20px}
+h1{font-size:20px;margin:0 0 8px}
+p{margin:6px 0;color:#b6c0d6}
+label{display:block;margin:14px 0 6px;color:#b6c0d6}
+input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #2c3956;background:#0f1522;color:#fff;font:inherit}
+button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:12px;background:#78a6e8;color:#0b1020;font:600 16px inherit;cursor:pointer}
+button[disabled]{opacity:.5}
+.m{margin-top:14px;padding:12px;border-radius:12px;background:#1d2740}
+.e{color:#f19a8e}.o{color:#8fd694}
+#f{display:none}
+</style>
+</head>
+<body>
+<div class="c">
+<h1>تعيين كلمة مرور للحساب</h1>
+<p>ادخل بحساب Google نفسه، ثم اختر كلمة مرور جديدة لتدخل بها إلى تطبيق الحلقة بالبريد وكلمة المرور.</p>
+<button id="g" type="button">الدخول بحساب Google</button>
+<form id="f">
+<p>الحساب: <b id="em" dir="ltr"></b></p>
+<label for="p1">كلمة المرور الجديدة (6 أحرف على الأقل)</label>
+<input id="p1" type="password" autocomplete="new-password" minlength="6">
+<label for="p2">أعد كتابة كلمة المرور</label>
+<input id="p2" type="password" autocomplete="new-password" minlength="6">
+<button id="s" type="submit">حفظ كلمة المرور</button>
+</form>
+<div id="m" class="m" hidden></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+var CFG={apiKey:"AIzaSyCKp7EvtviEsk_5hdDvB2uIP4PCM9zaB94",authDomain:"halaqa-log.firebaseapp.com",projectId:"halaqa-log",storageBucket:"halaqa-log.firebasestorage.app",messagingSenderId:"280883503602",appId:"1:280883503602:web:5423d5f0fa9b60f335cb6b"};
+var $=function(s){return document.querySelector(s)};
+function msg(t,cls){var m=$("#m");m.hidden=false;m.className="m "+(cls||"");m.textContent=t}
+if(location.protocol!=="https:"&&location.protocol!=="http:"){msg("افتح الصفحة من رابط الموقع وليس من ملف على الهاتف.","e")}
+firebase.initializeApp(CFG);var auth=firebase.auth();
+function show(u){
+  if(!u){$("#f").style.display="none";$("#g").style.display="";return}
+  $("#g").style.display="none";$("#f").style.display="block";$("#em").textContent=u.email||""
+}
+auth.onAuthStateChanged(show);
+auth.getRedirectResult().catch(function(e){msg("تعذّر الدخول: "+e.code,"e")});
+$("#g").addEventListener("click",function(){
+  var p=new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(p).catch(function(e){
+    if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){auth.signInWithRedirect(p)}
+    else msg("تعذّر الدخول: "+e.code,"e")
+  })
+});
+$("#f").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var u=auth.currentUser,a=$("#p1").value,b=$("#p2").value;
+  if(!u)return;
+  if(a.length<6){msg("كلمة المرور أقل من 6 أحرف.","e");return}
+  if(a!==b){msg("كلمتا المرور غير متطابقتين.","e");return}
+  $("#s").disabled=true;
+  var has=u.providerData.some(function(x){return x.providerId==="password"});
+  var job=has?u.updatePassword(a):u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,a));
+  job.then(function(){msg("تم. ادخل الآن إلى تطبيق الحلقة بالبريد "+u.email+" وكلمة المرور الجديدة.","o")})
+  .catch(function(e){
+    var t={"auth/requires-recent-login":"انتهت صلاحية الدخول، اضغط خروج ثم أعد الدخول بـ Google.","auth/provider-already-linked":"الحساب مرتبط بكلمة مرور بالفعل، أعد المحاولة.","auth/weak-password":"كلمة المرور ضعيفة."}[e.code]||("تعذّر الحفظ: "+e.code);
+    msg(t,"e")
+  }).then(function(){$("#s").disabled=false})
+});
+</script>
+</body>
+</html>
